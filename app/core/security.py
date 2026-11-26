@@ -20,7 +20,7 @@ class HashBcrypt(HashDeSenha):
     """Implementação de hash de senha usando o algoritmo bcrypt.
     """
     def gerar(self, senha: str) -> str:
-        return bcrypt.hasher(senha.encode("utf-8"), bcrypt.gensalt()).decode("ascii")
+        return bcrypt.hashpw(senha.encode("utf-8"), bcrypt.gensalt()).decode("ascii")
     def verificar(self, senha:str, hash_armazenado: str) -> bool: 
         senha_bytes = senha.encode("utf-8")
         if len(senha_bytes) >LIMITE_BYTES_SENHA:

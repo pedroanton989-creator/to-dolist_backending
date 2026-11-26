@@ -3,7 +3,7 @@ from __future__ import annotations
 from sqlalchemy import Column, DateTime, Integer, String
 from sqlalchemy.orm import validates
 from app.core.datas import agora_utc
-from app.core.exptions import ValorInvalido
+from app.core.exeptions import ValorInvalido
 from app.core.security import HashDeSenha
 from app.db.database import Base
 class Usuario(Base):
@@ -25,7 +25,7 @@ class Usuario(Base):
         """Normaliza o e-mail para facilitar comparações e buscas."""
         return email.strip().lower()
 
-    def definir_senha(self, senha: str, hasher:HashDeSenha) -> None:
+    def definir_senha(self, senha:str, hasher: HashDeSenha) -> None:
         """Define a senha do usuário, gravando apenas o hash. """
         self._senha_hash = hasher.gerar(senha)
     def senha_confere(self, senha:str, hasher: HashDeSenha) -> bool:
