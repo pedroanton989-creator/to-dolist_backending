@@ -1,5 +1,4 @@
-"""Exceções de domínio ( ou de negócio) da aplicação.
-"""
+"""Exceções de domínio."""
 class ErroDeDominio(Exception):
     """Classe base de todo erro previsto de negócio."""
     mensagem = "Não foi possível concluir a operção."
@@ -38,5 +37,14 @@ class EmailJaCadastrado(ErroDeDominio):
         
         A mensagem é a mesma que o front-end já exibe hoje no cadastro.
         """
-
         mensagem ="Já existe uma conta com este e-mail."
+
+class NaoAutenticado(ErroDeDominio):
+     """Família dos erros de identidade - a camada HTTP traduz em 401."""
+     mensagem ="Já existe uma conta para continuar."
+class CredenciaisInvalidas(NaoAutenticado):
+     """E-mail inexistente ou senha incorreta."""
+     mensagem ="E-mail ou senha incorretos."
+class TokenInvalido(NaoAutenticado):
+     """Token de acesso ausente, expirado, adulterado ou de usuário removido."""
+     mensagem = "Sessão inválida. Entre novamente."

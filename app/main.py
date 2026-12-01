@@ -1,4 +1,4 @@
-"""Ponto de entrada: cria o app e registro as rotas."""
+"""Ponto de entrada: cria o app e registro as rotase traduz erros em HTTP."""
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -6,11 +6,13 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from app.api.routers import usuarios
+from app.core.config import obter_configuracao
 from app.core.exeptions import (
     EmailJaCadastrado,
     ErroDeDominio,
     RecursoNaoEncontrado,
     RegraDeNegocioViolada,
+    NaoAutenticado,
 )
 from app.db.database import criar_tabelas
 # Cada família de erro de domínio corresponde a um código HTTP. A ordem
@@ -20,32 +22,43 @@ STATUS_POR_ERRO: tuple[tuple[type[ErroDeDominio], int], ...] = (
     (EmailJaCadastrado, 409), 
     (RegraDeNegocioViolada, 422),
     (ErroDeDominio, 400),
+    (NaoAutenticado, 401), 
 )
+
+
 @asynccontextmanager
 async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
-    """Prepara o banco na subida da aplicação: cria as tabelas que faltam."""
+    """Confere a configura e prepara o banco na subida da aplicação.
+    
+    `segredo_jwt()` é chamado aqui de propósito: sem `JWT_SECRET`, a API se
+    recusa a subir com uma mensagem explicando o que fazer - em vez de subir
+    e só falhar no primeiro login.
+    """
+    obter_configuracao().segredo_jwt()
     criar_tabelas()
     yield
+
+
 app = FastAPI(
     title = "TodoList API",
     description = " Backend do ToDo List - curso Desenvolvedor Full Stack (SENAC).",
-    version = "0.3.0",
+    version = "0.4.0",
     lifespan=ciclo_de_vida,
 )
+
+
 @app.exception_handler(ErroDeDominio)
 async def tratar_erro_de_dominio(
     _request: Request, excecao: ErroDeDominio
 ) -> JSONResponse:
     """Converte qualquer erro de domínio na resposta HTTP correspondente.
-
-    Um único tratador atente a hierarquia inteira de exceções - é polimorfismo
-    aplicado ao tratamento de erro. As rotas não precisam conhecer códigos de
-    status de negócio e o domínio não precisa conhecer HTTP.
     """
     codigo = next(
         (codigo for tipo, codigo in STATUS_POR_ERRO if isinstance(excecao, tipo)), 400
     )
     return JSONResponse(status_code=codigo, content={"detail":  excecao.mensagem})
+
+
 def _mensagem_de_validacao(erro: dict[str, Any]) -> tuple[str, str]:
     """Traduz um erro do Pyndantic  em (campo, mensagem em português)."""
     campo = str(erro["loc"],[-1]) if erro.get("loc") else "dados"
@@ -76,7 +89,8 @@ def _mensagem_de_validacao(erro: dict[str, Any]) -> tuple[str, str]:
 async def tratae_erro_de_validacao(
     _request: Request,excecao: RequestValidationError
 ) -> JSONResponse:
-    """Traduz erros de validação do  Pydantic em respostas HTTP 422. """
+    """Responde 422 com `detail` sempre em TEXTO, em português.
+    """
     erros = [ 
         {"campo":campo, "mensagem": mensagem}
         for campo, mensagem in map(_mensagem_de_validacao, excecao.erros())
