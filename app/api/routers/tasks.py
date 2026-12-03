@@ -1,4 +1,3 @@
-
 """Endpoints de tarefas: todos exigem login.
 
 O dono das tarefas é SEMPRE quem está autenticado (vem do token).
@@ -13,7 +12,6 @@ from fastapi import APIRouter, Depends, status
 from app.api.dependencies import UsuarioAtual, obter_tarefa_servico
 from app.schemas import TarefaCreate, TarefaOut
 from app.services import TarefaServico
-
 
 router = APIRouter(
     prefix="/tasks",
@@ -30,11 +28,7 @@ Servico = Annotated[TarefaServico, Depends(obter_tarefa_servico)]
     status_code=status.HTTP_201_CREATED,
     summary="Criar tarefa",
 )
-def criar_task(
-    dados: TarefaCreate,
-    usuario: UsuarioAtual,
-    servico: Servico
-) -> TarefaOut:
+def criar_task( dados: TarefaCreate, usuario: UsuarioAtual, servico: Servico) -> TarefaOut:
     """Cria uma tarefa para o usuário logado. Nasce sempre pendente."""
     return servico.criar(
         usuario_id=usuario.id,
@@ -42,3 +36,21 @@ def criar_task(
         prioridade=dados.prioridade,
         prazo=dados.prazo,
     )
+
+@router.get(
+    "",
+    response_model=list[TarefaOut],
+    summary="Listar as tarefas do usuário logado",
+)
+def listar_task(usuario:UsuarioAtual, servico: Servico, responce) -> list[TarefaOut]:
+    """listar as tarefas do usuário logado, das mais recentes para as mais antigas. 
+    
+    O cabeçalho `X-Total-Count` traz a quantidade de tarefas.
+
+    Devolve uma lista vazia - e não 404 - quando o usuário não tem tarefas:
+    a coleção existe, apenas está vazia.
+    """
+    tarefas= servico.listar(usuario.id)
+    responce.headers["X-Total-Count"] = str(len(tarefas))
+    return tarefas
+                                            

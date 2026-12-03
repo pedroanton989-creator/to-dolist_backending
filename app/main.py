@@ -104,3 +104,7 @@ app.include_router(tasks.router)
 def raiz() -> dict[str, str]:
     """Corfirma que a API está no ar e indica onde está a documnetação."""
     return {"mensagem": "Todo List API no ar", "documentacao": "/docs"}
+@app.get("/", tags=["Status"], summary=" verificar se a API está no ar")
+def raiz() -> dict[str, str]:
+    """Confirma que a API está no ar e indica onde está a documentação."""
+    return {"mensagem": "Todo List API no ar", "documentacao": "/docs"}
