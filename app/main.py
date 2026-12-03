@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from app.api.routers import tasks, usuarios
 from app.core.config import obter_configuracao
 from app.core.exeptions import (
+    AcessoNaoAutorizado,
     EmailJaCadastrado,
     ErroDeDominio,
     NaoAutenticado,
@@ -22,6 +23,7 @@ STATUS_POR_ERRO: tuple[tuple[type[ErroDeDominio], int], ...] = (
     (RecursoNaoEncontrado, 404),
     (EmailJaCadastrado, 409),
     (NaoAutenticado, 401),  
+    (AcessoNaoAutorizado,403),
     (RegraDeNegocioViolada, 422),
     (ErroDeDominio, 400),
 )
@@ -36,7 +38,7 @@ async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title = "TodoList API",
     description = " Backend do ToDo List - curso Desenvolvedor Full Stack (SENAC).",
-    version = "0.6.0",
+    version = "0.8.0",
     lifespan=ciclo_de_vida,
 )
 @app.exception_handler(ErroDeDominio)
@@ -103,8 +105,4 @@ app.include_router(tasks.router)
 @app.get("/", tags=["Status"], summary="Verificar se a API está no ar")
 def raiz() -> dict[str, str]:
     """Corfirma que a API está no ar e indica onde está a documnetação."""
-    return {"mensagem": "Todo List API no ar", "documentacao": "/docs"}
-@app.get("/", tags=["Status"], summary=" verificar se a API está no ar")
-def raiz() -> dict[str, str]:
-    """Confirma que a API está no ar e indica onde está a documentação."""
     return {"mensagem": "Todo List API no ar", "documentacao": "/docs"}

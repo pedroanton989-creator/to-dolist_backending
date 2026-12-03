@@ -1,18 +1,9 @@
-"""Endpoints de tarefas: todos exigem login.
-
-O dono das tarefas é SEMPRE quem está autenticado (vem do token).
-Não existe mais 'usuarioId' na URL nem no corpo: antes, bastava trocar
-esse número para ler, alterar ou apagar a tarefa de outra pessoa.
-"""
-
+"""Endpoints de tarefas: todos exigem login."""
 from typing import Annotated
-
-from fastapi import APIRouter, Depends, status
-
+from fastapi import APIRouter, Depends,Response, status
 from app.api.dependencies import UsuarioAtual, obter_tarefa_servico
-from app.schemas import TarefaCreate, TarefaOut
-from app.services import TarefaServico
-
+from app.schemas import TarefaCreate, TarefaOut, TarefaUpdate
+from app.services import  AlteracoesDaTarefa, TarefaServico
 router = APIRouter(
     prefix="/tasks",
     tags=["Tarefas"],
@@ -20,7 +11,10 @@ router = APIRouter(
 )
 
 Servico = Annotated[TarefaServico, Depends(obter_tarefa_servico)]
-
+_RESPOSTAS_DE_UMA_TAREFA = {
+    404: {"description": "Tarefa não encontrada."},
+    422: {"description": "Dados inválidos."},
+}
 
 @router.post(
     "",
@@ -43,14 +37,43 @@ def criar_task( dados: TarefaCreate, usuario: UsuarioAtual, servico: Servico) ->
     summary="Listar as tarefas do usuário logado",
 )
 def listar_task(usuario:UsuarioAtual, servico: Servico, responce) -> list[TarefaOut]:
-    """listar as tarefas do usuário logado, das mais recentes para as mais antigas. 
-    
-    O cabeçalho `X-Total-Count` traz a quantidade de tarefas.
-
-    Devolve uma lista vazia - e não 404 - quando o usuário não tem tarefas:
-    a coleção existe, apenas está vazia.
-    """
+    """listar as tarefas do usuário logado, das mais recentes para as mais antigas."""
     tarefas= servico.listar(usuario.id)
     responce.headers["X-Total-Count"] = str(len(tarefas))
     return tarefas
-                                            
+@router.get(
+    "/{tarefa_id}",
+    response_model=TarefaOut,
+    summary="Consultar uma tarefa",
+    responses=_RESPOSTAS_DE_UMA_TAREFA,
+)
+def buscar_task(tarefa_id: int, usuario: UsuarioAtual, servico: Servico) -> TarefaOut:
+    """Devolve uma tarefa do usuário logado."""
+    return servico.buscar(tarefa_id, usuario.id)
+@router.patch(
+    "/{tarefa_id}",
+    response_model=TarefaOut,
+    summary="Atualizar tarefa",
+    responses=_RESPOSTAS_DE_UMA_TAREFA,)
+
+
+
+
+
+
+
+def atualizar_task(
+    tarefa_id: int, dados: TarefaUpdate,usuario: UsuarioAtual, servico: Servico
+) -> TarefaOut:
+    """Atualiza parcialmente uma tarefa: só os camos enviados mudam."""
+    return servico.atualizar(tarefa_id, usuario.id, _montar_alteracoes(dados))
+@router.delete(
+  "/{tarefa_id}",
+  status_code=status.HTTP_204_NO_CONTENT,
+  summary="Remover tarefa",
+  responses=_RESPOSTAS_DE_UMA_TAREFA,
+)
+def remover_task(tarefa_id: int, usuario: UsuarioAtual, servico: Servico) -> Response:
+    """Remove uma tarefa definitivamente."""
+    servico.remover(tarefa_id, usuario.id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
