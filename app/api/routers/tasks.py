@@ -12,10 +12,12 @@ router = APIRouter(
 
 Servico = Annotated[TarefaServico, Depends(obter_tarefa_servico)]
 _RESPOSTAS_DE_UMA_TAREFA = {
+    403: {"description": "A tarefa pertence a outro usuário."},
     404: {"description": "Tarefa não encontrada."},
-    422: {"description": "Dados inválidos."},
 }
-
+def _montar_alteracoes(dados: TarefaUpdate) -> AlteracoesDaTarefa:
+    """Converte o corpo do PATCH em alterações de domínio."""
+    return AlteracoesDaTarefa(**dados.model_dump(exclude_unset=True))
 @router.post(
     "",
     response_model=TarefaOut,

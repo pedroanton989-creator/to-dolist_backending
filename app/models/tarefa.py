@@ -1,9 +1,8 @@
-"""Entidade Tarefa: dados e regras de uma tarefa.
-
-"""
+"""Entidade Tarefa: dados e regras de uma tarefa."""
 from __future__ import annotations
 from datetime import date, datetime
 from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import relationship,validates
 from app.core.datas import agora_utc
 from app.core.exeptions import TituloObrigatorio,ValorInvalido
@@ -35,28 +34,14 @@ class Tarefa(Base):
         prioridade: PrioridadeTarefa| str= PrioridadeTarefa.MEDIA,
         prazo: date | None=None,
     ) -> None:
-        """Cria uma tarefa sempre pedente e sem data de conclusão (RN-02).
-        
-        Não existe forma de criar uma tarefa já concluída: o status inicial não
-        é parâmetro. Esta é a RN-02 garantida por construção, e não por
-        disciplina de quem chama.
-        """
+        """Cria uma tarefa sempre pedente e sem data de conclusão (RN-02)."""
         self.usuario_id = usuario_id
         self.titulo = titulo
         self.prioridade = prioridade
         self.prazo = prazo
         self._status = StatusTarefa.PEDENTE.value
         self.__concluido_em= None
-
-
-
-
-
-
-
-
         # ---------------------------------------------------------------------- leitura
-
     @property
     def status(self) -> StatusTarefa:
         """Status atual, como membro do enum. Somente leitura.
@@ -70,7 +55,22 @@ class Tarefa(Base):
         """
         return self.__concluido_em
     #--------------------------------------------------------------------------operações
-    def pertende_a(self,usuario_id: int )-> bool:
+    def concluir(self, agora: datetime | None = None) -> None:
+        """Conclui a tarefa e registra o momento."""
+        if self.status is StatusTarefa.CONCLUIDA:
+            return
+        self._status = StatusTarefa.CONCLUIDA.value
+        self.__concluido_em = None
+    def definir_status(
+            self, novo_status: StatusTarefa | str, agora: datetime | None = None
+    ) -> None:
+        """Aplica o status informado pela operação correspondente."""
+        status = StatusTarefa(novo_status)
+        if status is StatusTarefa.CONCLUIDA:
+            self.concluir(agora)
+        else:
+            self.reabrir()
+    def pertence_a(self,usuario_id: int )-> bool:
         """Informa se a tarefa é ed um determinado usuário."""
         return self.usuario_id == usuario_id
     #--------------------------------------------------------------------------validação

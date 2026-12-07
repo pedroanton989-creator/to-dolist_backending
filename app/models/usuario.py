@@ -1,9 +1,4 @@
-"""Entidade Usuario: dados e regras de quem usa  o sistema.
-
-As entidades não são apenas listas de colunas (o chamado *modelo anemico*):
-cada uma é renponsável por manter p próprio válido. O e-mail é 
-normalizado aqui, e a senha só entra por `definir_senha`, que garante o hash.
-"""
+"""Entidade Usuario: dados e regras de quem usa  o sistema."""
 from __future__ import annotations
 from typing import TYPE_CHECKING
 from sqlalchemy import Column, DateTime, Integer, String
@@ -12,8 +7,9 @@ from app.core.datas import agora_utc
 from app.core.exeptions import ValorInvalido
 from app.core.security import HashDeSenha
 from app.db.database import Base
+from app.models.enums import StatusTarefa
 if TYPE_CHECKING: #só para anotação de tipo; evita importação circular
-    from app.models.tarefa import Base
+    from app.models.tarefa import Tarefa
 class Usuario(Base):
     """Usuário do sistema, dono de um conjunto de tarefas."""
     __tablename__ = "usuarios"
@@ -37,13 +33,21 @@ class Usuario(Base):
     def normalizar_email(email: str) -> str:
         """Padroniza o e-mail antes de gravar ou comparar."""
         return email.strip().lower()
-
     def definir_senha(self, senha:str, hasher: HashDeSenha) -> None:
         """Grava a senha em forma de hash, descartando a anterior (se houver)."""
         self._senha_hash = hasher.gerar(senha)
+
     def senha_confere(self, senha:str, hasher: HashDeSenha) -> bool:
         """Informa se a senha apresentada corresponde à cadastrada."""
         return hasher.verificar(senha, self._senha_hash)
+
+    def tarefas_pendentes(self) -> list[Tarefa]:
+        """Tarefas do usuário que ainda não foram concluídas."""
+        return [
+            tarefa 
+            for tarefa in self.tarefas
+            if tarefa.status is StatusTarefa.PEDENTE
+        ]
     @validates("nome")
     def _validar_nome(self, _campo: str, valor: str) -> str:
         if not valor or not valor.strip():
