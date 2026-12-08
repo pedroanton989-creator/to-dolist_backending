@@ -6,7 +6,7 @@ pede a um repositório.
 
 
 from app.repositories.base import RepositorioBase
-from app.repositories.tarefa import FiltroDeTarefas, TarefaRepositorio
+from app.repositories.tarefa import FiltroDeTarefas, TarefaRepositorio, PaginaDeTarefas
 from app.repositories.usuario import UsuarioRepositorio
 
 __all__ = [
@@ -14,4 +14,5 @@ __all__ = [
     "RepositorioBase",
     "TarefaRepositorio",
     "UsuarioRepositorio",
+    "PaginaDeTarefas"
 ]

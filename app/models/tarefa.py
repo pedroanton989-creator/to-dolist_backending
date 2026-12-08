@@ -16,7 +16,6 @@ class Tarefa(Base):
         Integer, ForeignKey("usuarios.id"), nullable=False, index=True
     )
     titulo = Column(String(200), nullable=False)
-
     _status = Column("status", String(20), nullable=False)
     prioridade = Column(String(20), nullable=False)
     prazo= Column(Date, nullable=True)
@@ -42,12 +41,19 @@ class Tarefa(Base):
         self._status = StatusTarefa.PEDENTE.value
         self.__concluido_em= None
         # ---------------------------------------------------------------------- leitura
-    @property
+    @hybrid_property
     def status(self) -> StatusTarefa:
         """Status atual, como membro do enum. Somente leitura.
         Não há setter: `tarefa.status = "concluida"` lenvanta `AttributeError`.
         """
         return StatusTarefa(self._status)
+    @status.expression
+    def status(cls): # noqa: N805 - assinatura exigida pelo SQLAlchemy
+        """Versão da propriedade usada dentro de consultas SQL."""
+        return cls._status
+
+
+
     @property
     def concluido_em(self) -> datetime | None:
         """Momento da conclusão, ou `None` se a tarefa está pedente.
@@ -60,6 +66,12 @@ class Tarefa(Base):
         if self.status is StatusTarefa.CONCLUIDA:
             return
         self._status = StatusTarefa.CONCLUIDA.value
+        self.__concluido_em = None
+    def reabrir(self) -> None:
+        """Devolve a tarefa para pedente e apaga a data de conclusão."""
+        if self.status is StatusTarefa.PEDENTE:
+            return
+        self._status = StatusTarefa.PEDENTE.value
         self.__concluido_em = None
     def definir_status(
             self, novo_status: StatusTarefa | str, agora: datetime | None = None
@@ -80,6 +92,7 @@ class Tarefa(Base):
         if valor is None or not valor.strip():
             raise TituloObrigatorio()
         return valor.strip()
+    
     @validates("prioridade")
     def _validar_prioridade(self, _campo:str, valor: object) -> str:
         """Aceita o enum ou o texto correspodente, e grava sempre o texto."""
